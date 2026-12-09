@@ -1,0 +1,3 @@
+[submodule "embodiment/animals-fox"]
+	path = embodiment/animals-fox
+	url = https://github.com/ai-forth/animals-fox.git

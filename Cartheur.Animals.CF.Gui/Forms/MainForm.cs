@@ -38,9 +38,10 @@ namespace Cartheur.Animals.CF.Gui.Forms
             _thisAeon = new Aeon();
             _thisAeon.LoadSettings(PathToSettings);
             _thisUser = new User("Chris", _thisAeon);
-            _thisAeon.Name = "Rhoda";
+            _thisAeon.Name = _thisAeon.GlobalSettings.GrabSetting("name");
             _thisAeon.WrittenToLog += MyAeonWrittenToLog;
-            emotionUsedMenuItem.Checked = false;
+            emotionUsedMenuItem.Checked = _thisAeon.EmotionUsed;
+            emotionUsedMenuItem.Enabled = !_thisAeon.EmotionUsed;
             OutputBox.Text = @"Use 'File' -> 'Open aeon...' in the menu to load your emotional animal." + "\r\n" + "\r\n";
             _thisAeon.AeonAloneStartedOn = DateTime.Now;
         }
@@ -96,6 +97,9 @@ namespace Cartheur.Animals.CF.Gui.Forms
             _thisAeon.Substitutions.LoadSettings(Path.Combine(PathToConfigFiles, _thisAeon.GlobalSettings.GrabSetting("substitutionsfile")));
             // Grab the splitters.
             _thisAeon.LoadSplitters(Path.Combine(PathToConfigFiles, _thisAeon.GlobalSettings.GrabSetting("splittersfile")));
+            // The user must be created after defaults are loaded so predicates such as emotion
+            // are available to the personality from the first exchange.
+            _thisUser = new User(_thisUser.UserID, _thisAeon);
         }
         private void LoadPersonality()
         {
@@ -103,6 +107,7 @@ namespace Cartheur.Animals.CF.Gui.Forms
             //_thisAeon.LoadCustomTagHandlers(PathToLibraries + "\\" + "Cartheur.Animals.Extras.dll");
 
             Cursor.Current = Cursors.WaitCursor;
+            AeonChatStartedOn = DateTime.Now;
             try
             {
                 var loader = new AeonLoader(_thisAeon);
@@ -125,9 +130,8 @@ namespace Cartheur.Animals.CF.Gui.Forms
             Logging.WriteLog("Personality loaded in: " + AeonChatDuration.Minutes + @" minutes and " + AeonChatDuration.Seconds + @"." + AeonChatDuration.Milliseconds + " seconds", Logging.LogType.Information, Logging.LogCaller.AeonGui);
             if (_thisAeon.EmotionUsed)
             {
-                // Start the animals mood, when an emotional response is desired.
-                var mood = Convert.ToInt32(StaticRandom.Next(0, 20));
-                AeonMood = new Mood(mood);
+                // Restore Rhoda's configured mood after loading the personality.
+                AeonMood = _thisAeon.InitializeMood();
                 CurrentMood = AeonMood.GetCurrentMood();
                 Logging.WriteLog("Emotion active from:  " + DateTime.Now, Logging.LogType.Information, Logging.LogCaller.AeonGui);
             }
@@ -142,9 +146,8 @@ namespace Cartheur.Animals.CF.Gui.Forms
             try
             {
                 _thisAeon.EmotionUsed = true;
-                // Start the animals mood, when an emotional response is desired.
-                var mood = Convert.ToInt32(StaticRandom.Next(0, 20));
-                AeonMood = new Mood(mood);
+                _thisAeon.UpdateSetting("emotionused", "true");
+                AeonMood = _thisAeon.InitializeMood();
                 CurrentMood = AeonMood.GetCurrentMood();
             }
             catch (Exception ex)

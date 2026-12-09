@@ -70,7 +70,12 @@ namespace Cartheur.Animals.CF.Core
         {
             get
             {
-                return Convert.ToDouble(GlobalSettings.GrabSetting("alonetime"));
+                string configuredTime = GlobalSettings.GrabSetting("aeonalonetime");
+                if (configuredTime.Length == 0)
+                {
+                    configuredTime = GlobalSettings.GrabSetting("alonetime");
+                }
+                return Convert.ToDouble(configuredTime);
             }
         }
         /// <summary>
@@ -183,7 +188,7 @@ namespace Cartheur.Animals.CF.Core
         public int Persistence()
         {
             if (PersonalityLoaded)
-                return (DateTime.Now - AeonStartedOn).Milliseconds;
+                return Convert.ToInt32((DateTime.Now - AeonStartedOn).TotalMilliseconds);
             return 0;
         }
         /// <summary>
@@ -232,6 +237,11 @@ namespace Cartheur.Animals.CF.Core
         {
             get
             {
+                string aloneTime = GlobalSettings.GrabSetting("aeonalonetime");
+                if (aloneTime.Length > 0)
+                {
+                    return TimeSpan.FromMilliseconds(Convert.ToDouble(aloneTime));
+                }
                 return new TimeSpan(0, 0, 0, Convert.ToInt32(GlobalSettings.GrabSetting("alonethreshold")));
             }
         }
@@ -241,7 +251,14 @@ namespace Cartheur.Animals.CF.Core
         /// <returns>The duration.</returns>
         public TimeSpan AeonAloneDuration()
         {
-            return (AeonStartedOn - DateTime.Now);
+            return (DateTime.Now - AeonAloneStartedOn);
+        }
+        /// <summary>
+        /// Records an interaction so that alone-time starts again after the user is present.
+        /// </summary>
+        public void MarkInteraction()
+        {
+            AeonAloneStartedOn = DateTime.Now;
         }
         /// <summary>
         /// Determines whether the aeon is alone.
@@ -320,6 +337,7 @@ namespace Cartheur.Animals.CF.Core
             _customTags = new Dictionary<string, TagHandler>();
             ThisNode = new Node();
             AeonStartedOn = DateTime.Now;
+            AeonAloneStartedOn = AeonStartedOn;
             WrittenToLog += AeonWrittenToLog;
         }
         /// <summary>
@@ -436,6 +454,14 @@ namespace Cartheur.Animals.CF.Core
             {
                 GlobalSettings.AddSetting("timeout", "2000");
             }
+            if (!GlobalSettings.ContainsSettingCalled("aeonalonetime") && !GlobalSettings.ContainsSettingCalled("alonetime"))
+            {
+                GlobalSettings.AddSetting("aeonalonetime", "120000");
+            }
+            if (!GlobalSettings.ContainsSettingCalled("alonethreshold"))
+            {
+                GlobalSettings.AddSetting("alonethreshold", "120");
+            }
             if (!GlobalSettings.ContainsSettingCalled("timeoutmessage"))
             {
                 GlobalSettings.AddSetting("timeoutmessage", "ERROR: The request has timed out.");
@@ -492,6 +518,33 @@ namespace Cartheur.Animals.CF.Core
             {
                 GlobalSettings.AddSetting("password", "XhUkIjUnYvTqIjUj");
             }
+            if (!GlobalSettings.ContainsSettingCalled("emotionused"))
+            {
+                GlobalSettings.AddSetting("emotionused", "false");
+            }
+            if (!GlobalSettings.ContainsSettingCalled("seedmoodengine"))
+            {
+                GlobalSettings.AddSetting("seedmoodengine", "17");
+            }
+
+            EmotionUsed = GlobalSettings.GrabSetting("emotionused").ToLower() == "true";
+            if (EmotionUsed)
+            {
+                InitializeMood();
+            }
+        }
+        /// <summary>
+        /// Initializes the configured mood state for this aeon.
+        /// </summary>
+        public Mood InitializeMood()
+        {
+            int seed = 17;
+            int configuredSeed;
+            if (Int32.TryParse(GlobalSettings.GrabSetting("seedmoodengine"), out configuredSeed))
+            {
+                seed = configuredSeed;
+            }
+            return new Mood(seed);
         }
         /// <summary>
         /// Updates a settings entry.
@@ -589,10 +642,14 @@ namespace Cartheur.Animals.CF.Core
         {
             Result result = new Result(request.ThisUser, this, request);
             // Set the emotion, where used. It is now known to the core.
-            result.ThisUser.Predicates.UpdateSetting("EMOTION", Mood.CurrentMood);
+            if (EmotionUsed && !String.IsNullOrEmpty(Mood.CurrentMood))
+            {
+                result.ThisUser.Predicates.UpdateSetting("EMOTION", Mood.CurrentMood);
+            }
 
             if (IsAcceptingUserInput)
             {
+                MarkInteraction();
                 // Normalize the input.
                 AeonLoader loader = new AeonLoader(this);
                 SplitIntoSentences splitter = new SplitIntoSentences(this);
@@ -600,18 +657,10 @@ namespace Cartheur.Animals.CF.Core
                 foreach (string sentence in rawSentences)
                 {
                     result.InputSentences.Add(sentence);
-                    string pathGenerated;
-                    if (EmotionUsed)
-                    {
-                        pathGenerated = loader.GeneratePath(sentence, request.ThisUser.GetLastAeonOutput(), request.ThisUser.Topic, request.ThisUser.Emotion, true);
-                        result.NormalizedPaths.Add(pathGenerated);
-                    }
-                    else
-                    {
-                        pathGenerated = loader.GeneratePath(sentence, request.ThisUser.GetLastAeonOutput(), request.ThisUser.Topic, true);
-                        result.NormalizedPaths.Add(pathGenerated);
-                    }
-                    
+                    // Loaded AEON categories use pattern/that/topic paths. Mood is exposed to
+                    // templates through the user predicate instead of changing that path shape.
+                    string pathGenerated = loader.GeneratePath(sentence, request.ThisUser.GetLastAeonOutput(), request.ThisUser.Topic, true);
+                    result.NormalizedPaths.Add(pathGenerated);
                 }
                 // Grab the templates for the various sentences.
                 foreach (string path in result.NormalizedPaths)
@@ -619,28 +668,6 @@ namespace Cartheur.Animals.CF.Core
                     SubQuery query = new SubQuery(path);
                     query.Template = ThisNode.Evaluate(path, query, request, MatchState.UserInput, new StringBuilder());
                     result.SubQueries.Add(query);
-                }
-                // Influence the type of response based on the value of the mood (if set to true).
-                if (request.RawInput.Contains("you feeling") && EmotionUsed)
-                {
-                    AboutMe = true;
-                    Mood.Compliment++;
-
-                    #region
-                    // Get the I am feeling "".
-                    string newPath = "";
-                    foreach (string normalizedPath in result.NormalizedPaths)
-                    {
-                        string emotionalOutput = "I am feeling " + Mood.CurrentMood + ".";
-                        newPath = normalizedPath.Replace("<emotion> " + Mood.CurrentMood, "<emotion> " + emotionalOutput);
-                    }
-                    for (int i = 0; i < result.NormalizedPaths.Count; i++)
-                    {
-                        result.NormalizedPaths[i] = newPath;
-                    }
-                    //result.ThisUser.Predicates.UpdateSetting("EMOTION", Mood.CurrentMood);// doesn't do anything.
-                    var hold = 0;
-                    #endregion
                 }
                 if (rawSentences.Contains("love you") && EmotionUsed)
                 {

@@ -128,6 +128,7 @@
     <None Include="bin\Debug\personality\music.aeon" />
     <None Include="bin\Debug\personality\personality.aeon" />
     <None Include="bin\Debug\personality\profanity.aeon" />
+    <None Include="bin\Debug\personality\rhoda.aeon" />
     <None Include="bin\Debug\personality\that.aeon" />
     <None Include="bin\Debug\personality\train.aeon" />
     <None Include="bin\Debug\personality\udc.aeon" />
@@ -164,6 +165,7 @@
     <None Include="bin\Release\personality\music.aeon" />
     <None Include="bin\Release\personality\personality.aeon" />
     <None Include="bin\Release\personality\profanity.aeon" />
+    <None Include="bin\Release\personality\rhoda.aeon" />
     <None Include="bin\Release\personality\that.aeon" />
     <None Include="bin\Release\personality\train.aeon" />
     <None Include="bin\Release\personality\udc.aeon" />
