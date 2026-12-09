@@ -91,6 +91,10 @@
     <Content Include="cartheur.ico" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Boagaphish.CF\Boagaphish.CF.csproj">
+      <Project>{367FDDAF-B080-4AF8-B744-34D91C21DDEC}</Project>
+      <Name>Boagaphish.CF</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Cartheur.Animals.CF.Gui\Cartheur.Animals.CF.Gui.csproj">
       <Project>{EF1C4EDE-FA44-4E80-98D0-982C2B126A1F}</Project>
       <Name>Cartheur.Animals.CF.Gui</Name>
