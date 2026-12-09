@@ -49,6 +49,8 @@ git submodule update --init --recursive
 
 Rhoda's AEON runtime is intentionally separate from physical control: it may request high-level companion behaviours, while a dedicated embedded controller must own all safety-critical motor, battery, thermal, and safe-stop decisions. The [embodiment manufacturing path](embodiment/README.md) defines the China-ready iteration gates from design recovery through EVT, DVT, and a traceable pilot build. It also lists the missing artifacts that must exist before a manufacturing order is appropriate.
 
+The [Rhoda development plan](DEVELOPMENT_PLAN.md) organizes the next work across the preserved legacy oracle, a portable console runtime, polyForth/Volatco as a local executive, M6309/INS8040-11 body roles, and the `animals-fox` manufacturing record.
+
 ## Assessment notes
 
 The conversational core is substantial and uses a trie-style matcher, XML template/tag handlers, and a configurable AEON knowledge base. The principal technical risks are legacy platform dependence and close coupling between the core, filesystem layout, WinForms UI, and experimental learning code.

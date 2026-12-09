@@ -4,6 +4,10 @@ All notable changes to Cartheur.Animals.CF are documented here.
 
 ## Unreleased
 
+### Development planning
+
+- Added `DEVELOPMENT_PLAN.md`, establishing the migration path from the legacy behavioural oracle through a console runtime and Volatco/polyForth executive to safe M6309/INS8040-11 body control and KiCad/FreeCAD manufacturing work.
+
 ### Rhoda companion profile
 
 - Established Rhoda as the default identity and described her as a fox-like, local conversational companion.
